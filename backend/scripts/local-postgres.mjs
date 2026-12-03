@@ -39,6 +39,9 @@ async function start(settings) {
 }
 export async function startManagedPostgres() {
   const settings = await readEnv();
+  const driver = process.env.DATABASE_DRIVER || settings.DATABASE_DRIVER;
+  const url = process.env.DATABASE_URL || settings.DATABASE_URL;
+  if (driver === "mysql" || /^(mysql|mariadb):/i.test(url || "")) return;
   if (process.env.LOCAL_PG_MANAGED === "false" || settings.LOCAL_PG_MANAGED !== "true") return;
   await start(settings);
 }

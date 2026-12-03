@@ -6,6 +6,7 @@ export async function openMediaStorage(config) {
       S3Client,
       PutObjectCommand,
       GetObjectCommand,
+      HeadObjectCommand,
       DeleteObjectCommand,
     } = await import("@aws-sdk/client-s3");
     if (!process.env.S3_BUCKET)
@@ -25,6 +26,10 @@ export async function openMediaStorage(config) {
     });
     const bucket = process.env.S3_BUCKET;
     return {
+      async size(key) {
+        const object = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+        return object.ContentLength;
+      },
       async put(key, bytes, mime) {
         await client.send(
           new PutObjectCommand({

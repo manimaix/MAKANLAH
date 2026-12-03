@@ -54,6 +54,6 @@ try {
     for (const key of Object.keys(current)) delete current[key];
     Object.assign(current, structuredClone(state));
   });
-  if (!isDeepStrictEqual(await destination.read(), state)) throw new Error("PostgreSQL verification failed. The SQLite source and backup are preserved.");
-  console.log(JSON.stringify({ database: "postgres", verified: true, users: state.users.length, posts: state.posts.length, orders: state.orders.length, payments: state.payments?.length || 0, copiedFiles, backup, sourcePreserved: true, sessionsPreserved: true }));
+  if (!isDeepStrictEqual(await destination.read(), state)) throw new Error("Database verification failed. The SQLite source and backup are preserved.");
+  console.log(JSON.stringify({ database: config.databaseDriver, verified: true, users: state.users.length, posts: state.posts.length, orders: state.orders.length, payments: state.payments?.length || 0, copiedFiles, backup, sourcePreserved: true, sessionsPreserved: true }));
 } finally { await destination.close(); }

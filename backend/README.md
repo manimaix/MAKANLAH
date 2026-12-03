@@ -1,6 +1,6 @@
 # Makanlah backend
 
-This folder is a standalone Node.js/Express API. It has its own package manifest, lockfile, runtime, shared helpers, receipt assets, scripts and tests. It can be deployed with backend/ as the service root. PostgreSQL is required in development, tests and production.
+This folder is a standalone Node.js/Express API. It has its own package manifest, lockfile, runtime, shared helpers, receipt assets, scripts and tests. It can be deployed with backend/ as the service root. Local development defaults to PostgreSQL. Deployment also supports MySQL and MariaDB.
 
 ## Local setup
 
@@ -32,7 +32,7 @@ The default source is the original ../var/makanlah.sqlite. Use -- --source /path
 
 Service root: backend/. Install: npm ci --omit=dev. Start: npm start. No frontend build is required by the API.
 
-Set NODE_ENV=production, DEMO_MODE=false, HOST=0.0.0.0 when the host requires it, APP_ORIGIN to the frontend HTTPS origin, and DATABASE_URL to PostgreSQL. Set DATA_DIR to durable storage for uploads, or MEDIA_DRIVER=s3 with bucket settings. The host can supply PORT.
+Set NODE_ENV=production, DEMO_MODE=false, HOST=0.0.0.0 when the host requires it, APP_ORIGIN to the frontend HTTPS origin, and DATABASE_URL to the selected database. Set DATA_DIR to durable storage for uploads, or MEDIA_DRIVER=s3 with bucket settings. The host can supply PORT. See [NetKL database setup](../docs/NETKL-DATABASE.md) for MySQL configuration and migration.
 
 A Dockerfile is included. Build from this folder with docker build -t makanlah-backend . and pass production settings at runtime. The image excludes local .env, database files and tests. Docker image execution was not tested on this Windows machine.
 
@@ -44,11 +44,12 @@ GET /api/health checks the live database connection. Receipt font files are serv
 
 - npm test runs API, upload, order, cashier, migration and transaction tests in random isolated PostgreSQL schemas. TEST_DATABASE_URL can point at a separate test database. Cleanup drops only each generated test schema.
 - npm run backup exports application state and local uploads to the ignored var/backups folder. Protect these private backups.
+- npm run restore -- --backup /path/to/backup-directory imports a backup into an empty database. Use the destination's environment. Local upload files are copied without replacing different files. For S3, configure the bucket that already contains the uploads and add --reuse-s3-uploads. Users sign in again after restore.
 - npm run create-admin uses ADMIN_EMAIL, ADMIN_PASSWORD and optional ADMIN_NAME from the environment.
 - npm run db:start, db:status and db:stop manage only this project's dedicated local instance.
 - npm run migrate:online -- --copy-media copies local PostgreSQL records and files to a different empty TARGET_DATABASE_URL and configured S3 bucket. It revokes copied sessions and preserves source data.
 
-Application state currently occupies one transactionally locked JSONB row in public.makanlah_state. This change switches the engine and deployment structure; it does not normalize every collection into relational tables.
+Application state occupies one transactionally locked row in makanlah_state. PostgreSQL uses JSONB. MySQL and MariaDB use JSON with InnoDB row locks.
 
 The receipt fonts are copies of the project's OFL-licensed DM Sans and Bricolage Grotesque files; see public/licenses/. Test image/video fixtures reuse the project's credited food assets, documented in tests/fixtures/README.md.
 

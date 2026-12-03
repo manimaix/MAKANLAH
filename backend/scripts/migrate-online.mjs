@@ -9,12 +9,11 @@ const config = loadConfig({ mediaDriver: "local" });
 const targetUrl = process.env.TARGET_DATABASE_URL;
 if (!targetUrl || targetUrl === config.databaseUrl) throw new Error("Set TARGET_DATABASE_URL to a different, empty PostgreSQL database.");
 if (!process.argv.includes("--copy-media")) throw new Error("Use --copy-media to copy local uploads to the configured S3 bucket.");
-const source = await openStore(config, makeInitialState(false));
+const source = await openStore(config);
 let state;
 try { state = await source.read(); } finally { await source.close(); }
 state.sessions = [];
-const targetConfig = { ...config, databaseUrl: targetUrl, databaseSchema: process.env.TARGET_DATABASE_SCHEMA || "public", mediaDriver: "s3" };
-if (!/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(targetConfig.databaseSchema)) throw new Error("Invalid TARGET_DATABASE_SCHEMA.");
+const targetConfig = loadConfig({ databaseDriver: "postgres", databaseUrl: targetUrl, databaseSchema: process.env.TARGET_DATABASE_SCHEMA || "public", mediaDriver: "s3" });
 const target = await openStore(targetConfig, makeInitialState(false));
 const populated = s => Object.values(s).some(value => Array.isArray(value) && value.length);
 try {

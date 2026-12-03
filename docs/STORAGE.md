@@ -6,9 +6,9 @@ The repository root contains the React/Vite frontend. backend/ contains an indep
 
 ## Database
 
-PostgreSQL is required locally and in production. DATABASE_URL, DATABASE_SCHEMA and DATABASE_POOL_SIZE belong in backend/.env or the deployment environment. Runtime configuration rejects SQLite.
+PostgreSQL is the default for local development. The API also supports MySQL and MariaDB. DATABASE_URL selects the database engine and DATABASE_POOL_SIZE limits connections. DATABASE_SCHEMA applies to PostgreSQL. Put these settings in backend/.env or the deployment environment. [NetKL database setup](NETKL-DATABASE.md) covers cPanel and migration.
 
-backend/src/store.mjs implements read, transact, ping and close. The state remains one JSONB document in makanlah_state. Mutations use a single pooled client, BEGIN, SELECT FOR UPDATE, UPDATE and COMMIT; failures roll back before releasing that client. Separate API processes therefore share the same locking boundary. This prototype retains document storage; it does not claim the indexed relational design needed for a large rollout.
+The storage adapters implement read, transact, ping and close. The state remains one document in makanlah_state, using PostgreSQL JSONB or MySQL and MariaDB JSON. Mutations lock the row and commit or roll back on one pooled connection. Separate API processes share the same locking boundary.
 
 Tests use random schemas and do not reset the application's public schema. TEST_DATABASE_URL can isolate tests in a separate database. Only each generated test schema is dropped after its test file.
 
@@ -22,7 +22,7 @@ The default port is 5433, with the next available port selected if needed. npm r
 
 npm --prefix backend run migrate:sqlite reads the original var/makanlah.sqlite from the repository root, including committed WAL data. It backs up the snapshot under backend/var/backups, copies uploads into backend/var/uploads without overwriting different files, imports all records and existing sessions, and verifies the result. It refuses to overwrite nonempty PostgreSQL state. SQLite is retained only as a preserved source/backup and an import dependency, never as the active store.
 
-npm --prefix backend run backup exports PostgreSQL application records and local uploads. The snapshot contains private account/session records and must stay out of Git and public hosting. Use provider backups and bucket versioning when deploying remotely.
+npm --prefix backend run backup exports application records and local uploads. Run npm --prefix backend run restore -- --backup /path/to/backup-directory with the destination environment to migrate into an empty PostgreSQL, MySQL or MariaDB database. The snapshot contains private account/session records and must stay out of Git and public hosting. Use provider backups and bucket versioning when deploying remotely.
 
 npm --prefix backend run migrate:online -- --copy-media reads current PostgreSQL data and local files, writes an empty TARGET_DATABASE_URL plus S3 bucket, verifies state, revokes copied sessions and preserves source records. Both API instances must be stopped. Remote PostgreSQL/S3 providers have not been exercised with real credentials.
 

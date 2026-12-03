@@ -13,7 +13,7 @@ import { loadConfig, backendRoot } from "../src/config.mjs";
 import { makeInitialState } from "../src/seed.mjs";
 const run = promisify(execFile);
 test("runtime configuration rejects SQLite and unsafe schema names", () => {
-  assert.throws(() => loadConfig({ databaseDriver: "sqlite" }), /requires PostgreSQL/);
+  assert.throws(() => loadConfig({ databaseDriver: "sqlite" }), /Set DATABASE_DRIVER to postgres or mysql/);
   assert.throws(() => loadConfig({ databaseSchema: 'public"; DROP TABLE x' }), /Invalid DATABASE_SCHEMA/);
 });
 test("independent PostgreSQL pools serialize concurrent writes and roll back failed mutations", async t => {
