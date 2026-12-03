@@ -10,7 +10,7 @@ Images are used as dish illustrations in the local Makanlah website. Names, pric
 - **kopi** — ReySussy; CC BY-SA 4.0. [Original file](https://commons.wikimedia.org/wiki/File:Hot_kopi.jpg). [License](https://creativecommons.org/licenses/by-sa/4.0).
 - **noodles** — Elizetang; Public domain. [Original file](https://commons.wikimedia.org/wiki/File:Char_kway_teow.jpg).
 - **nasi** — Meandkancil2020; CC BY-SA 4.0. [Original file](https://commons.wikimedia.org/wiki/File:Nasi_Lemak_dengan_Chili_Nasi_Lemak_dan_Sotong_Pedas,_di_Penang_Summer_Restaurant.jpg). [License](https://creativecommons.org/licenses/by-sa/4.0).
-- **nasi-hero-720.webp** and **nasi-hero-1280.webp** — resized and compressed homepage copies of the nasi photograph above under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **nasi-hero-webp-720.webp** and **nasi-hero-webp-1280.webp** — resized and compressed homepage copies of the nasi photograph above under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 - **makanlah-preview.mp4** — A five-second animated crop and slow zoom of the nasi photograph above, generated locally with FFmpeg. This adaptation is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and is labelled as a sample photo motion preview, not restaurant footage.
 

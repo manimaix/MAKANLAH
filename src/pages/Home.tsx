@@ -81,7 +81,7 @@ export default function Home() {
           <picture>
             <source
               type="image/webp"
-              srcSet={`${mediaUrl("/assets/nasi-hero-720.webp")} 720w, ${mediaUrl("/assets/nasi-hero-1280.webp")} 1280w`}
+              srcSet={`${mediaUrl("/assets/nasi-hero-webp-720.webp")} 720w, ${mediaUrl("/assets/nasi-hero-webp-1280.webp")} 1280w`}
               sizes="(max-width: 640px) calc(100vw - 40px), (max-width: 960px) calc(100vw - 56px), (max-width: 1440px) 48vw, 640px"
             />
             <img
