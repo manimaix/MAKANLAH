@@ -147,7 +147,7 @@ export function SignIn() {
               {error}
             </p>
           )}
-          <button className="btn full" disabled={busy}>
+          <button className="btn full" disabled={busy} aria-label={submitLabel}>
             <span role="status">{submitLabel}</span>
             {busy ? (
               <LoaderCircle size={18} className="spin" aria-hidden="true" />
