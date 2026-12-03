@@ -6,10 +6,11 @@ import {
   Check,
   Eye,
   EyeOff,
+  LoaderCircle,
   Store,
   UserRound,
 } from "lucide-react";
-import { mediaUrl, money, send, useApi } from "../api";
+import { api, mediaUrl, money, send, useApi } from "../api";
 import { useAuth, useToast } from "../context";
 import { Avatar, Empty, ErrorState, Field, Loading } from "../components/ui";
 import { FoodCard } from "../components/FoodCard";
@@ -32,13 +33,17 @@ export function SignIn() {
     [busy, setBusy] = useState(false);
   const auth = useAuth(),
     nav = useNavigate();
+  const submitLabel = register
+    ? (busy ? "Creating your account…" : "Create account")
+    : (busy ? "Signing in…" : "Sign in");
   async function submit() {
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
-      const r = await send<{ user: User }>(
+      const r = await api<{ user: User }>(
         register ? "/auth/register" : "/auth/login",
-        { name, email, password, role },
+        { method: "POST", body: JSON.stringify({ name, email, password, role }), timeoutMs: 30000 },
       );
       auth.setUser(r.user);
       const next = params.get("next");
@@ -75,6 +80,8 @@ export function SignIn() {
                 <button
                   type="button"
                   className={role === "user" ? "active" : ""}
+                  aria-pressed={role === "user"}
+                  disabled={busy}
                   onClick={() => setRole("user")}
                 >
                   <UserRound size={18} />
@@ -83,6 +90,8 @@ export function SignIn() {
                 <button
                   type="button"
                   className={role === "merchant" ? "active" : ""}
+                  aria-pressed={role === "merchant"}
+                  disabled={busy}
                   onClick={() => setRole("merchant")}
                 >
                   <Store size={18} />
@@ -139,14 +148,19 @@ export function SignIn() {
             </p>
           )}
           <button className="btn full" disabled={busy}>
-            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
-            <ArrowRight size={18} />
+            <span role="status">{submitLabel}</span>
+            {busy ? (
+              <LoaderCircle size={18} className="spin" aria-hidden="true" />
+            ) : (
+              <ArrowRight size={18} aria-hidden="true" />
+            )}
           </button>
         </form>
         <p>
           {register ? "Have an account?" : "Need an account?"}{" "}
           <button
             className="text-link"
+            disabled={busy}
             onClick={() => {
               setRegister(!register);
               setError("");

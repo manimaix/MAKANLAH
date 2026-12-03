@@ -78,11 +78,20 @@ export default function Home() {
           </div>
         </div>
         <Link to="/place/nasi" className="hero-photo">
-          <img
-            src={mediaUrl("/assets/nasi.jpg")}
-            alt="Nasi lemak with sambal sotong, cucumber, egg and peanuts"
-            fetchPriority="high"
-          />
+          <picture>
+            <source
+              type="image/webp"
+              srcSet={`${mediaUrl("/assets/nasi-hero-720.webp")} 720w, ${mediaUrl("/assets/nasi-hero-1280.webp")} 1280w`}
+              sizes="(max-width: 640px) calc(100vw - 40px), (max-width: 960px) calc(100vw - 56px), (max-width: 1440px) 48vw, 640px"
+            />
+            <img
+              src={mediaUrl("/assets/nasi.jpg")}
+              alt="Nasi lemak with sambal sotong, cucumber, egg and peanuts"
+              fetchPriority="high"
+              width="1280"
+              height="1625"
+            />
+          </picture>
           <span className="hero-badge">
             <Sparkles size={16} />
             The everyday legend
@@ -122,7 +131,7 @@ export default function Home() {
           ))}
         </div>
         {loading ? (
-          <Loading />
+          <Loading message="Loading food recommendations…" />
         ) : error ? (
           <ErrorState message={error} retry={reload} />
         ) : (

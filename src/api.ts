@@ -16,9 +16,10 @@ export function mediaUrl(url: string) {
   return url.startsWith("/api/") ? base + url : url;
 }
 let catalog: Promise<import("./preview-catalog").PreviewCatalog> | undefined;
+type ApiOptions = RequestInit & { timeoutMs?: number };
 export async function api<T>(
   path: string,
-  options: RequestInit = {},
+  options: ApiOptions = {},
 ): Promise<T> {
   if (staticPreview) {
     if ((options.method || "GET").toUpperCase() !== "GET")
@@ -36,26 +37,41 @@ export async function api<T>(
       throw new ApiError((error as Error).message, (error as { status?: number }).status || 503);
     }
   }
-  const response = await fetch(base + "/api" + path, {
-    credentials: "include",
-    ...options,
-    headers: {
-      ...(options.body instanceof FormData
-        ? {}
-        : { "Content-Type": "application/json" }),
-      ...options.headers,
-    },
-  });
-  const data = await response
-    .json()
-    .catch(() => ({ error: "The server could not be reached. Try again." }));
-  if (!response.ok)
-    throw new ApiError(
-      data.error || "Something went wrong.",
-      response.status,
-      data.code,
-    );
-  return data as T;
+  const { timeoutMs, signal, ...request } = options;
+  const deadline = timeoutMs ?? ((request.method || "GET").toUpperCase() === "GET" ? 15000 : null);
+  const controller = deadline ? new AbortController() : null;
+  const abort = () => controller?.abort(signal?.reason);
+  if (controller && signal) {
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+  }
+  const timer = controller && deadline ? setTimeout(() => controller.abort(), deadline) : null;
+  const headers = new Headers(request.headers);
+  if (typeof request.body === "string" && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
+  try {
+    const response = await fetch(base + "/api" + path, {
+      credentials: "include",
+      ...request,
+      headers,
+      signal: controller?.signal || signal,
+    });
+    const data = await response.json().catch((error) => {
+      if (controller?.signal.aborted || signal?.aborted) throw error;
+      throw new ApiError("Makanlah could not complete the request. Try again.", response.status);
+    });
+    if (!response.ok)
+      throw new ApiError(data.error || "Something went wrong.", response.status, data.code);
+    return data as T;
+  } catch (error) {
+    if (error instanceof ApiError || signal?.aborted) throw error;
+    if (controller?.signal.aborted)
+      throw new ApiError("Makanlah is taking too long to respond. Try again.", 408);
+    throw new ApiError("Cannot connect to Makanlah. Check your connection and try again.", 0);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
 }
 export const send = <T>(path: string, body: unknown, method = "POST") =>
   api<T>(path, { method, body: JSON.stringify(body) });
@@ -74,7 +90,8 @@ export function useApi<T>(path: string | null) {
     }
     setLoading(true);
     setError("");
-    api<T>(path)
+    const controller = new AbortController();
+    api<T>(path, { signal: controller.signal })
       .then((v) => {
         if (latest.current === request) setData(v);
       })
@@ -86,6 +103,7 @@ export function useApi<T>(path: string | null) {
       });
     return () => {
       latest.current++;
+      controller.abort();
     };
   }, [path, revision]);
   const reload = useCallback(() => setRevision((n) => n + 1), []);

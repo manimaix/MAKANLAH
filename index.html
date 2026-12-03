@@ -1,2 +1,44 @@
 <!doctype html>
-<html lang="en-MY"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#FEF3E2"/><meta name="description" content="Discover Malaysian food, find your next favourite bite, and share something sedap. Makanlah, developed by Nextgen Tech."/><title>Makanlah — Find your next favourite bite</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="en-MY">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FEF3E2" />
+    <meta name="description" content="Discover Malaysian food, find your next favourite bite, and share something sedap. Makanlah, developed by Nextgen Tech." />
+    <title>Makanlah — Find your next favourite bite</title>
+    <style>
+      .app-startup {
+        min-height: calc(100svh - 16px);
+        box-sizing: border-box;
+        padding: 16px;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        background: #FEF3E2;
+        color: #2A1A0E;
+        font: 600 15px/1.5 system-ui, sans-serif;
+      }
+      .app-startup-mark {
+        width: 20px;
+        height: 20px;
+        border: 2px solid #D9C8B1;
+        border-top-color: #2A1A0E;
+        border-radius: 50%;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .app-startup-mark { animation: app-startup-turn 900ms linear infinite; }
+        @keyframes app-startup-turn { to { transform: rotate(360deg); } }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="app-startup" role="status">
+        <span class="app-startup-mark" aria-hidden="true"></span>
+        <span>Opening Makanlah…</span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

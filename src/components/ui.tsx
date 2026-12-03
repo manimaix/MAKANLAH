@@ -15,11 +15,11 @@ export function Avatar({
     </span>
   );
 }
-export function Loading() {
+export function Loading({ message = "Loading…" }: { message?: string }) {
   return (
     <div className="loading" role="status">
-      <LoaderCircle className="spin" />
-      <span>Loading…</span>
+      <LoaderCircle className="spin" aria-hidden="true" />
+      <span>{message}</span>
     </div>
   );
 }

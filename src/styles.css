@@ -673,7 +673,12 @@ legend {
   border-radius: 24px;
   overflow: hidden;
 }
-.hero-photo > img {
+.hero-photo > picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hero-photo > picture > img {
   height: 100%;
   width: 100%;
   object-fit: cover;

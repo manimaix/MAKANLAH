@@ -9,7 +9,7 @@ import {
 } from "react-router-dom";
 import { Providers, useAuth } from "./context";
 import { Layout } from "./components/Layout";
-import { Empty, Loading } from "./components/ui";
+import { Empty, ErrorState, Loading } from "./components/ui";
 import Home from "./pages/Home";
 import { staticPreview } from "./paths";
 const Discover = lazy(() => import("./pages/Discover"));
@@ -37,7 +37,8 @@ const OrderReceipt = lazy(() =>
 function Require({ children, role }: { children: ReactNode; role?: string }) {
   const auth = useAuth(),
     location = useLocation();
-  if (auth.loading) return <Loading />;
+  if (auth.loading) return <Loading message="Checking your session…" />;
+  if (auth.error) return <ErrorState message={auth.error} retry={auth.refresh} />;
   if (!auth.user)
     return (
       <Navigate
@@ -83,7 +84,7 @@ export default function App() {
         <Providers>
           {staticPreview && <div className="preview-notice" role="note">Website preview. Accounts, uploads and ordering are not enabled.</div>}
           <Layout>
-            <Suspense fallback={<Loading />}>
+            <Suspense fallback={<Loading message="Opening the page…" />}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/discover" element={<Discover />} />

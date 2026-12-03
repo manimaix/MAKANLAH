@@ -292,11 +292,19 @@ export default function MerchantWorkspace() {
       setPlaceId(data.places[0].id);
   }, [data, placeId]);
   useEffect(() => {
-    const interval = setInterval(() => {
-      if (!document.hidden) reload();
-    }, 7000);
-    return () => clearInterval(interval);
-  }, [reload]);
+    if (loading) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (!document.hidden) timer = setTimeout(reload, 7000);
+    };
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [loading, reload]);
   useEffect(() => {
     if (!data) return;
     const incoming = data.orders.filter(
@@ -470,7 +478,7 @@ export default function MerchantWorkspace() {
         <span className="logo">
           makanlah<span>.</span>
         </span>
-        <Loading />
+        <Loading message="Loading your merchant workspace…" />
       </div>
     );
   if (error && !data) return <ErrorState message={error} retry={reload} />;
@@ -636,6 +644,7 @@ export default function MerchantWorkspace() {
           </div>
         </header>
         <main id="merchant-main" className="mpos-main">
+          <div className="merchant-pending" role="status">{busy ? "Saving changes…" : ""}</div>
           {error && (
             <div className="mpos-error" role="alert">
               Cannot update orders. The last update is shown.{" "}
@@ -728,7 +737,7 @@ export default function MerchantWorkspace() {
                         : "No new orders."}
                     </strong>
                     <span>
-                      {lastSync
+                      {loading ? "Refreshing orders…" : lastSync
                         ? "Updated " +
                           new Date(lastSync).toLocaleTimeString("en-MY", {
                             timeZone: "Asia/Kuala_Lumpur",
@@ -758,10 +767,11 @@ export default function MerchantWorkspace() {
                     </button>
                     <button
                       className="refresh-orders"
-                      aria-label="Refresh orders"
+                      aria-label={loading ? "Refreshing orders" : "Refresh orders"}
+                      disabled={loading}
                       onClick={reload}
                     >
-                      <RefreshCw size={16} />
+                      <RefreshCw size={16} className={loading ? "spin" : undefined} aria-hidden="true" />
                     </button>
                   </div>
                   <div className="mpos-toolbar">

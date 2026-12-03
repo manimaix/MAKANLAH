@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,6 +14,7 @@ import type { Coordinates, User } from "./types";
 interface Auth {
   user: User | null;
   loading: boolean;
+  error: string;
   refresh: () => Promise<void>;
   setUser: (u: User | null) => void;
   logout: () => Promise<void>;
@@ -45,21 +47,35 @@ interface Geo {
 const LocationContext = createContext<Geo>(null!);
 export const useGeo = () => useContext(LocationContext);
 export function Providers({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null),
+  const [user, setSessionUser] = useState<User | null>(null),
     [loading, setLoading] = useState(true),
+    [sessionError, setSessionError] = useState(""),
     [toast, setToast] = useState("");
+  const revision = useRef(0);
   const nav = useNavigate(),
     location = useLocation();
+  const setUser = useCallback((next: User | null) => {
+    revision.current++;
+    setSessionUser(next);
+    setSessionError("");
+    setLoading(false);
+  }, []);
   const refresh = useCallback(async () => {
+    const request = ++revision.current;
+    setSessionError("");
+    setLoading(true);
     try {
       const r = await api<{ user: User | null }>("/session");
-      setUser(r.user);
+      if (request === revision.current) setSessionUser(r.user);
+    } catch (error) {
+      if (request === revision.current) setSessionError((error as Error).message);
     } finally {
-      setLoading(false);
+      if (request === revision.current) setLoading(false);
     }
   }, []);
   useEffect(() => {
-    refresh().catch(() => setToast("Cannot connect to Makanlah. Try again."));
+    void refresh();
+    return () => { revision.current++; };
   }, [refresh]);
   useEffect(() => {
     if (toast) {
@@ -119,6 +135,7 @@ export function Providers({ children }: { children: ReactNode }) {
     user,
     setUser,
     loading,
+    error: sessionError,
     refresh,
     logout: async () => {
       await send("/auth/logout", {});

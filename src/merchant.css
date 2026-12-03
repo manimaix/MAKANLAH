@@ -305,6 +305,14 @@
 .service-strip .refresh-orders {
   margin-left: 4px;
 }
+.merchant-pending {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.merchant-pending:empty {
+  display: none;
+}
 .mpos-toolbar {
   display: flex;
   align-items: center;

@@ -84,7 +84,7 @@ export default function QRMenu() {
     const timer = setTimeout(() => setNotice(""), 3000);
     return () => clearTimeout(timer);
   }, [notice]);
-  if (loading) return <Loading />;
+  if (loading) return <Loading message="Loading the table menu…" />;
   if (error || !data)
     return (
       <div className="container qr-unavailable">
