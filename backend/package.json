@@ -16,6 +16,7 @@
     "db:status": "node scripts/local-postgres.mjs status",
     "migrate:sqlite": "node scripts/migrate-sqlite.mjs",
     "migrate:online": "node scripts/migrate-online.mjs",
+    "import:sabah": "node scripts/import-sabah.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
     "create-admin": "node scripts/create-admin.mjs"

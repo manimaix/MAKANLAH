@@ -12,8 +12,9 @@ import {
   X,
 } from "lucide-react";
 import { api, date, mediaUrl, money, send, useApi } from "../api";
-import { useAuth, useToast } from "../context";
+import { cities, useAuth, useToast } from "../context";
 import { Empty, ErrorState, Field, Loading } from "../components/ui";
+import { ListingLocation } from "../components/merchant/ListingLocation";
 import type {
   Media,
   MenuItem,
@@ -24,17 +25,18 @@ import type {
 } from "../types";
 import { cuisines } from "./Discover";
 
-const initialListing = {
+type ListingFields = Pick<Place, "name" | "dish" | "description" | "address" | "area" | "city" | "cuisine" | "price" | "lat" | "lng" | "tags" | "image" | "opensAt" | "closesAt">;
+const initialListing: ListingFields = {
   name: "",
   dish: "",
   description: "",
   address: "",
   area: "",
-  city: "Kuala Lumpur",
+  city: "",
   cuisine: "Malay",
   price: 12,
-  lat: 3.1535,
-  lng: 101.707,
+  lat: null,
+  lng: null,
   tags: [] as string[],
   image: "",
   opensAt: "07:00",
@@ -80,10 +82,10 @@ export function ListingEditor({
       <header>
         <div>
           <h2>
-            {place ? "Edit your listing" : "A place at the Makanlah table."}
+            {place ? "Edit your listing" : "Add a business"}
           </h2>
           <p>
-            Listings are reviewed by an admin before appearing in discovery.
+            We review new listings before we publish them.
           </p>
         </div>
         <button
@@ -97,6 +99,10 @@ export function ListingEditor({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (value.lat == null || value.lng == null || !Number.isFinite(value.lat) || !Number.isFinite(value.lng)) {
+            setError("Set your business location before you submit.");
+            return;
+          }
           setBusy(true);
           setError("");
           try {
@@ -105,7 +111,7 @@ export function ListingEditor({
               value,
               place ? "PUT" : "POST",
             );
-            toast("Listing sent for review.");
+            toast(place?.status === "approved" ? "Listing updated." : "Listing sent for review.");
             onSaved();
           } catch (e) {
             setError((e as Error).message);
@@ -171,16 +177,20 @@ export function ListingEditor({
               min="0"
               max="5000"
               step="0.01"
-              value={value.price}
-              onChange={(e) => set("price", Number(e.target.value))}
+              value={value.price ?? ""}
+              onChange={(e) => set("price", e.target.value ? e.target.valueAsNumber : null)}
             />
           </Field>
           <Field label="City">
             <input
               required
+              list="listing-cities"
               value={value.city}
               onChange={(e) => set("city", e.target.value)}
             />
+            <datalist id="listing-cities">
+              {Object.keys(cities).map((city) => <option value={city} key={city} />)}
+            </datalist>
           </Field>
           <Field label="Neighbourhood">
             <input
@@ -204,28 +214,6 @@ export function ListingEditor({
               onChange={(e) => set("description", e.target.value)}
             />
           </Field>
-          <Field label="Latitude">
-            <input
-              required
-              type="number"
-              step="any"
-              min="-90"
-              max="90"
-              value={value.lat}
-              onChange={(e) => set("lat", Number(e.target.value))}
-            />
-          </Field>
-          <Field label="Longitude">
-            <input
-              required
-              type="number"
-              step="any"
-              min="-180"
-              max="180"
-              value={value.lng}
-              onChange={(e) => set("lng", Number(e.target.value))}
-            />
-          </Field>
           <Field label="Opens at (Malaysia time)">
             <input
               required
@@ -243,6 +231,8 @@ export function ListingEditor({
             />
           </Field>
         </div>
+        <ListingLocation city={value.city} lat={value.lat} lng={value.lng}
+          onChange={(lat, lng) => setValue((previous) => ({ ...previous, lat, lng }))} />
         <fieldset>
           <legend>Listing tags</legend>
           <div className="chips">
@@ -280,7 +270,7 @@ export function ListingEditor({
         )}
         <div className="button-row">
           <button className="btn" disabled={busy || uploading || !value.image}>
-            {busy ? "Submitting…" : "Submit for review"}
+            {busy ? "Saving…" : place?.status === "approved" ? "Save listing" : "Submit for review"}
             <ArrowRight size={17} />
           </button>
           <button type="button" className="btn secondary" onClick={onClose}>

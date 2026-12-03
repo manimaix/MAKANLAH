@@ -10,6 +10,7 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import { api, send } from "./api";
 import type { Coordinates, User } from "./types";
+import sabahAreas from "../backend/src/sabah-areas.json";
 
 interface Auth {
   user: User | null;
@@ -31,7 +32,7 @@ export const cities: Record<string, Coordinates> = {
   Melaka: { lat: 2.195, lng: 102.249 },
   "Johor Bahru": { lat: 1.4927, lng: 103.7414 },
   Ipoh: { lat: 4.5975, lng: 101.0901 },
-  "Kota Kinabalu": { lat: 5.9804, lng: 116.0735 },
+  ...sabahAreas,
   Kuching: { lat: 1.5533, lng: 110.3592 },
 };
 interface Geo {

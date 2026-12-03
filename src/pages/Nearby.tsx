@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Play, ArrowRight, LocateFixed } from "lucide-react";
-import { useApi, mediaUrl, money } from "../api";
+import { useApi, money } from "../api";
+import { FoodPhoto } from "../components/FoodCard";
 import { cities, useGeo } from "../context";
 import { FoodMap } from "../components/Map";
 import { Empty, ErrorState, Loading } from "../components/ui";
@@ -121,15 +122,17 @@ export default function Nearby() {
                   className="nearby-select"
                   onClick={() => setSelected(p.id)}
                   aria-label={"Show " + p.name + " on map"}
+                  disabled={p.lat == null || p.lng == null}
                 >
-                  <img src={mediaUrl(p.image)} alt={p.dish} />
+                  <FoodPhoto place={p} />
                   <span>
                     <strong>{p.dish}</strong>
                     <small>
-                      {p.name} · {p.area}
+                      {p.name === p.area ? p.area : `${p.name} · ${p.area}`}
                     </small>
                     <span>
-                      {money(p.price)} · {p.distance?.toFixed(1)} km
+                      {p.price != null ? money(p.price) : "Price varies"}
+                      {p.distance != null && ` · ${p.editorial ? "~" : ""}${p.distance.toFixed(1)} km`}
                     </span>
                     {p.sample && <small>Sample listing</small>}
                   </span>
@@ -162,11 +165,11 @@ export default function Nearby() {
           />
           {current && (
             <Link to={"/place/" + current.id} className="selected-map-place">
-              <img src={mediaUrl(current.image)} alt="" />
+              <FoodPhoto place={current} />
               <span>
                 <strong>{current.dish}</strong>
                 <small>
-                  {current.name} · {money(current.price)}
+                  {current.name}{current.price != null && ` · ${money(current.price)}`}
                 </small>
               </span>
               <ArrowRight />

@@ -7,13 +7,25 @@ import { makePreviewCatalog } from "../scripts/preview-data.mjs";
 const { outputText } = ts.transpileModule(readFileSync(new URL("../src/preview-catalog.ts", import.meta.url), "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
 const { queryPreview } = await import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 
-test("public preview uses only labelled source examples and excludes private data", () => {
+test("public preview uses source examples and attributed listings and excludes private data", () => {
   const catalog = makePreviewCatalog();
   assert.ok(catalog.places.length > 0);
-  assert.ok(catalog.places.every((p) => p.sample));
+  assert.ok(catalog.places.every((p) => p.sample || p.editorial?.source.url));
   assert.ok(catalog.posts.every((p) => p.sample));
   assert.doesNotMatch(JSON.stringify(catalog), /"(?:passwordHash|email|preferences|sessions|trackingHash)"\s*:/);
   assert.deepEqual(queryPreview(catalog, "/session"), { user: null });
+});
+test("Sabah foods are regular catalogue results with sourced detail and area locations", () => {
+  const catalog = makePreviewCatalog();
+  const sabah = queryPreview(catalog, "/places?q=Sabah&cuisine=Sabahan");
+  assert.equal(sabah.total, 27);
+  assert.equal(new Set(sabah.places.map((p) => p.id)).size, 27);
+  assert.equal(queryPreview(catalog, "/places?q=Sabah&maxPrice=15").total, 0);
+  assert.ok(queryPreview(catalog, "/places?lat=5.90702&lng=116.10146&radius=5").places.some((p) => p.dish === "Hinava"));
+  assert.equal(queryPreview(catalog, "/places?q=Bosou&lat=5.90702&lng=116.10146&radius=50").total, 0);
+  const detail = queryPreview(catalog, "/places/sabah-food-hinava");
+  assert.ok(detail.place.editorial.venues.length > 0);
+  assert.equal(detail.place.acceptingOrders, false);
 });
 test("preview search, budget and geographic filters return real catalogue matches", () => {
   const catalog = makePreviewCatalog();

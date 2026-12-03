@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -77,19 +77,18 @@ const navigation = [
   { key: "sales", label: "Sales", icon: TrendingUp },
   { key: "settings", label: "Settings", icon: Settings2 },
 ];
-const dayKey = (value: string | Date) =>
-  new Intl.DateTimeFormat("en-CA", {
+const orderDay = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kuala_Lumpur",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(value));
-function inRange(o: Order, range: string) {
+});
+function inRange(o: Order, range: string, now: Date) {
   return (
     range === "all" ||
-    (range === "today" && dayKey(o.createdAt) === dayKey(new Date())) ||
+    (range === "today" && orderDay.format(new Date(o.createdAt)) === orderDay.format(now)) ||
     (range === "week" &&
-      Date.now() - new Date(o.createdAt).getTime() < 7 * 86400000)
+      now.getTime() - new Date(o.createdAt).getTime() < 7 * 86400000)
   );
 }
 function OrderingSettings({
@@ -174,8 +173,15 @@ export default function MerchantWorkspace() {
     [params, setParams] = useSearchParams(),
     { data, setData, error, loading, reload } =
       useApi<MerchantData>("/merchant");
-  const view = navigation.some((n) => n.key === params.get("view"))
-    ? params.get("view")!
+  const { key: locationKey } = useLocation();
+  const [tabRequest, setTabRequest] = useState<{ from: string; view: string; orderId?: string }>();
+  useEffect(() => {
+    setTabRequest((request) => request?.from === locationKey ? request : undefined);
+  }, [locationKey]);
+  const pendingTab = tabRequest?.from === locationKey ? tabRequest : undefined;
+  const requestedView = pendingTab?.view ?? params.get("view");
+  const view = navigation.some((n) => n.key === requestedView)
+    ? requestedView
     : "orders";
   const [placeId, setPlaceId] = useState(""),
     [query, setQuery] = useState(""),
@@ -339,7 +345,11 @@ export default function MerchantWorkspace() {
     };
   }, []);
   function navigate(value: string, orderId?: string) {
-    setParams({ view: value, ...(orderId ? { order: orderId } : {}) });
+    if (value !== params.get("view") || (orderId ?? null) !== params.get("order") || pendingTab) {
+      // Render the selected view while the router updates the shareable URL.
+      setTabRequest({ from: locationKey, view: value, orderId });
+      setParams({ view: value, ...(orderId ? { order: orderId } : {}) });
+    }
     setRange(value === "sales" ? "today" : "all");
     setStatusFilter("active");
     setQuery("");
@@ -458,28 +468,48 @@ export default function MerchantWorkspace() {
     }
     return result;
   }, [allOrders, tables, view]);
-  const active = allOrders.filter((o) => activeStatuses.includes(o.status));
-  const categories = Array.from(new Set(menus.map((m) => m.category)));
-  const filteredOrders = allOrders.filter(
-    (o) =>
-      inRange(o, range) &&
+  const { activeCount, newCount, prepItems } = useMemo(() => {
+    let activeCount = 0;
+    let newCount = 0;
+    const prepItems = new Map<string, number>();
+    for (const order of allOrders) {
+      if (activeStatuses.includes(order.status)) activeCount++;
+      if (order.status === "new") newCount++;
+      if (order.status === "accepted" || order.status === "preparing") {
+        for (const item of order.items) {
+          prepItems.set(item.name, (prepItems.get(item.name) ?? 0) + item.quantity);
+        }
+      }
+    }
+    return { activeCount, newCount, prepItems };
+  }, [allOrders]);
+  const orderView = view === "orders" || view === "kitchen";
+  const filteredOrders = useMemo(() => {
+    if (!orderView) return [];
+    const now = new Date();
+    const term = query.toLowerCase();
+    const labels = term ? new Map(tables.map((table) => [table.id, table.label])) : null;
+    return allOrders.filter((o) =>
+      inRange(o, range, now) &&
       (statusFilter === "all" ||
         (statusFilter === "active"
           ? activeStatuses.includes(o.status)
           : o.status === statusFilter)) &&
-      (!query ||
+      (!term ||
         [
           o.customerName,
           o.tableLabel,
-          tables.find((t) => t.id === o.tableId)?.label || "",
+          (o.tableId && labels?.get(o.tableId)) || "",
           o.id,
           ...o.items.map((i) => i.name),
         ]
           .join(" ")
           .toLowerCase()
-          .includes(query.toLowerCase())),
-  );
-  const filteredMenu = menus.filter(
+          .includes(term)),
+    );
+  }, [orderView, allOrders, query, range, statusFilter, tables]);
+  const categories = view === "menu" ? Array.from(new Set(menus.map((m) => m.category))) : [];
+  const filteredMenu = view === "menu" ? menus.filter(
     (m) =>
       (category === "All items" || m.category === category) &&
       (!query ||
@@ -487,8 +517,9 @@ export default function MerchantWorkspace() {
           .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase())),
-  );
-  const selectedRange = allOrders.filter((o) => inRange(o, range));
+  ) : [];
+  const now = new Date();
+  const selectedRange = view === "sales" ? allOrders.filter((o) => inRange(o, range, now)) : [];
   const completed = selectedRange.filter((o) => o.status === "completed"),
     totalSales = completed.reduce((n, o) => n + o.totalCents, 0);
   const publicTable = tables.find((t) => t.active),
@@ -566,8 +597,8 @@ export default function MerchantWorkspace() {
             >
               <n.icon size={19} />
               {n.label}
-              {n.key === "orders" && active.length > 0 && (
-                <span className="nav-order-count">{active.length}</span>
+              {n.key === "orders" && activeCount > 0 && (
+                <span className="nav-order-count">{activeCount}</span>
               )}
             </button>
           ))}
@@ -753,8 +784,8 @@ export default function MerchantWorkspace() {
                   <div className="service-strip">
                     <span className="live-dot" />
                     <strong>
-                      {allOrders.filter((o) => o.status === "new").length
-                        ? `${allOrders.filter((o) => o.status === "new").length} new ${allOrders.filter((o) => o.status === "new").length === 1 ? "order is" : "orders are"} awaiting acceptance.`
+                      {newCount
+                        ? `${newCount} new ${newCount === 1 ? "order is" : "orders are"} awaiting acceptance.`
                         : "No new orders."}
                     </strong>
                     <span>
@@ -870,29 +901,12 @@ export default function MerchantWorkspace() {
                     <div className="kitchen-summary">
                       <ChefHat size={19} />
                       <strong>Items in preparation</strong>
-                      {Array.from(
-                        new Set(
-                          active
-                            .filter((o) =>
-                              ["accepted", "preparing"].includes(o.status),
-                            )
-                            .flatMap((o) => o.items.map((i) => i.name)),
-                        ),
-                      ).map((name) => (
+                      {Array.from(prepItems, ([name, count]) => (
                         <span key={name}>
-                          {active
-                            .filter((o) =>
-                              ["accepted", "preparing"].includes(o.status),
-                            )
-                            .flatMap((o) => o.items)
-                            .filter((i) => i.name === name)
-                            .reduce((n, i) => n + i.quantity, 0)}
-                          × {name}
+                          {count} × {name}
                         </span>
                       ))}
-                      {!active.some((o) =>
-                        ["accepted", "preparing"].includes(o.status),
-                      ) && <span>No menu items in preparation.</span>}
+                      {!prepItems.size && <span>No menu items in preparation.</span>}
                     </div>
                   )}
                   {board || view === "kitchen" ? (
@@ -1407,7 +1421,7 @@ export default function MerchantWorkspace() {
                   payments={(data.payments || []).filter(
                     (payment) => payment.placeId === place.id,
                   )}
-                  initialOrderId={params.get("order")}
+                  initialOrderId={pendingTab ? pendingTab.orderId ?? null : params.get("order")}
                   onChange={paymentChanged}
                   onViewOrders={() => navigate("orders")}
                 />

@@ -47,6 +47,10 @@ const postSchema = z.object({
   status: z.enum(["draft", "published"]).default("published"),
   sponsored: z.boolean().default(false),
 });
+const coordinate = (limit) => z.preprocess((value) =>
+  typeof value === "string" && value.trim() ? Number(value) : value,
+  z.number().min(-limit).max(limit),
+);
 const placeSchema = z.object({
   name: text(100),
   dish: text(100),
@@ -56,8 +60,8 @@ const placeSchema = z.object({
   city: text(80),
   cuisine: text(60),
   price: z.coerce.number().min(0).max(5000),
-  lat: z.coerce.number().min(-90).max(90),
-  lng: z.coerce.number().min(-180).max(180),
+  lat: coordinate(90),
+  lng: coordinate(180),
   tags: z.array(z.string().max(40)).max(12),
   image: text(1000),
   opensAt: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -101,6 +105,7 @@ export const distanceKm = (a, b, c, d) => {
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
 const isOpen = (place) => {
+  if (!place.opensAt || !place.closesAt) return false;
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kuala_Lumpur",
     hour: "2-digit",
@@ -256,7 +261,7 @@ export async function createApp(overrides = {}) {
     saved:
       !!user &&
       state.saves.some((s) => s.placeId === place.id && s.userId === user.id),
-    ...(coords
+    ...(coords && Number.isFinite(place.lat) && Number.isFinite(place.lng)
       ? { distance: distanceKm(coords.lat, coords.lng, place.lat, place.lng) }
       : {}),
   });
@@ -394,9 +399,10 @@ export async function createApp(overrides = {}) {
     const q = req.query;
     let places = state.places.filter((p) => p.status === "approved");
     if (q.q) {
-      const term = String(q.q).toLowerCase();
+      const term = String(q.q).trim().toLowerCase();
       places = places.filter((p) =>
-        [p.name, p.dish, p.city, p.area, p.cuisine, ...p.tags]
+        [p.name, p.dish, p.city, p.area, p.cuisine, ...p.tags,
+          ...(p.editorial ? ["Sabah", p.editorial.aliases, ...p.editorial.venues] : [])]
           .join(" ")
           .toLowerCase()
           .includes(term),
@@ -407,7 +413,7 @@ export async function createApp(overrides = {}) {
     if (q.cuisine) places = places.filter((p) => p.cuisine === q.cuisine);
     if (q.tag) places = places.filter((p) => p.tags.includes(q.tag));
     if (q.maxPrice && Number.isFinite(Number(q.maxPrice)))
-      places = places.filter((p) => p.price <= Number(q.maxPrice));
+      places = places.filter((p) => p.price != null && p.price <= Number(q.maxPrice));
     if (q.open === "true") places = places.filter(isOpen);
     let coords = null;
     if (q.lat !== undefined && q.lng !== undefined) {
@@ -424,9 +430,9 @@ export async function createApp(overrides = {}) {
     let results = places.map((p) => summarizePlace(state, p, req.user, coords));
     if (coords && q.radius)
       results = results.filter((p) => p.distance <= Number(q.radius));
-    if (q.sort === "price") results.sort((a, b) => a.price - b.price);
+    if (q.sort === "price") results.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
     else if (q.sort === "distance" && coords)
-      results.sort((a, b) => a.distance - b.distance);
+      results.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
     else if (q.sort === "rating") results.sort((a, b) => b.rating - a.rating);
     res.json({ places: results, total: results.length });
   });

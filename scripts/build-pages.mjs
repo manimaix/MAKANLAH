@@ -26,4 +26,4 @@ for (const route of routes) {
 }
 await fs.writeFile("dist-pages/404.html", html);
 await fs.writeFile("dist-pages/.nojekyll", "");
-console.log(`Pages preview ready: ${catalog.places.length} labelled places, ${catalog.posts.length} labelled posts; no local records exported.`);
+console.log(`Pages preview ready: ${catalog.places.length} public food listings and ${catalog.posts.length} sample posts.`);

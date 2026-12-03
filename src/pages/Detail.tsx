@@ -12,6 +12,7 @@ import { date, mediaUrl, money, send, useApi } from "../api";
 import { useAuth, useToast } from "../context";
 import { Avatar, Empty, ErrorState, Field, Loading } from "../components/ui";
 import { FoodMap } from "../components/Map";
+import { FoodPhoto } from "../components/FoodCard";
 import { PostCard, ReportDrawer } from "../components/PostCard";
 import type { MenuItem, Place, Post, Review } from "../types";
 export default function Detail() {
@@ -33,6 +34,7 @@ export default function Detail() {
   if (error || !data)
     return <ErrorState message={error || "Place not found."} retry={reload} />;
   const p = data.place;
+  const point = p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null;
   async function save() {
     if (!auth.requireUser()) return;
     try {
@@ -50,7 +52,7 @@ export default function Detail() {
         <span>{p.name}</span>
       </nav>
       <div className="detail-hero">
-        <img src={mediaUrl(p.image)} alt={p.dish} />
+        <FoodPhoto place={p} lazy={false} />
         <div className="detail-summary">
           <div className="detail-tags">
             <span className="chip">{p.cuisine}</span>
@@ -64,20 +66,19 @@ export default function Detail() {
             <span>
               ({p.reviewCount} {p.reviewCount === 1 ? "review" : "reviews"})
             </span>
-            <span>·</span>
-            <strong>{money(p.price)}</strong>
+            {p.price != null && <><span>·</span><strong>{money(p.price)}</strong></>}
           </p>
           <p>{p.description}</p>
           <div className="detail-facts">
             <span>
               <MapPin size={18} />
-              {p.area}, {p.city}
+              {p.editorial ? p.address : `${p.area}, ${p.city}`}
             </span>
-            <span>
+            {p.opensAt && p.closesAt && <span>
               <Clock size={18} />
               {p.opensAt}–{p.closesAt} · {p.open ? "Open now" : "Closed now"}{" "}
               (MYT)
-            </span>
+            </span>}
           </div>
           <div className="chips">
             {p.tags.map((t) => (
@@ -89,9 +90,9 @@ export default function Detail() {
           <div className="button-row">
             <button className="btn" onClick={save}>
               <Bookmark size={17} fill={p.saved ? "currentColor" : "none"} />
-              {p.saved ? "Saved to my places" : "Save this place"}
+              {p.saved ? "Saved to my places" : p.editorial ? "Save this food" : "Save this place"}
             </button>
-            <a
+            {point && !p.editorial && <a
               className="btn secondary"
               href={`https://www.openstreetmap.org/directions?to=${p.lat}%2C${p.lng}`}
               target="_blank"
@@ -99,16 +100,25 @@ export default function Detail() {
             >
               Directions
               <ArrowUpRight size={17} />
-            </a>
+            </a>}
           </div>
-          <small>
+          {!p.editorial && <small>
             Listing tags are provided by the merchant. Check dietary
             requirements directly with the venue.
-          </small>
+          </small>}
         </div>
       </div>
       <div className="detail-body">
         <section>
+          {p.editorial ? <section className="dish-venues">
+            <h2>Where to try {p.dish}</h2>
+            {p.editorial.venues.length ? <><p>Check with these places before you go. Menus can change.</p>
+              <ul>{p.editorial.venues.map((venue) => <li key={venue}>{venue}</li>)}</ul></>
+              : <p>Look for this dish in {p.area}. Ask locally about availability.</p>}
+            <a className="text-link" href={p.editorial.source.url} target="_blank" rel="noreferrer">
+              Read more from {p.editorial.publisher} <ArrowUpRight size={16} />
+            </a>
+          </section> : <>
           <div className="section-head">
             <div>
               <h2>A little taste of the menu.</h2>
@@ -147,6 +157,7 @@ export default function Detail() {
               The merchant hasn’t added a menu yet.
             </Empty>
           )}
+          </>}
           <section className="reviews-section">
             <h2>From the food diaries.</h2>
             {data.reviews.map((r) => (
@@ -195,7 +206,7 @@ export default function Detail() {
                 }
               }}
             >
-              <h3>Been here? Pass it on.</h3>
+              <h3>{p.editorial ? "Tried this dish? Share your experience." : "Been here? Pass it on."}</h3>
               <Field label="Your rating">
                 <select
                   value={rating}
@@ -233,17 +244,19 @@ export default function Detail() {
           </section>
         </section>
         <aside className="place-location">
-          <h2>Find your way here.</h2>
-          <FoodMap
+          <h2>{p.editorial ? "Area" : "Find your way here."}</h2>
+          {point && <FoodMap
             places={[p]}
-            center={{ lat: p.lat, lng: p.lng }}
+            center={point}
             selected={p.id}
-          />
+            showSearchMarker={false}
+          />}
           <p>
             <MapPin size={17} />
             {p.address}
           </p>
-          <a
+          {p.editorial && <p className="muted">{point ? "The pin shows the general area." : "This dish is available in different locations."}</p>}
+          {point && <a
             className="text-link"
             href={`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`}
             target="_blank"
@@ -251,7 +264,7 @@ export default function Detail() {
           >
             Open map
             <ArrowUpRight size={17} />
-          </a>
+          </a>}
           <button
             className="text-link report-link"
             onClick={() => {

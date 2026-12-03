@@ -6,7 +6,6 @@ import { useAuth, useGeo } from "../context";
 import { FoodCard } from "../components/FoodCard";
 import { Loading, ErrorState, Empty, SearchBar } from "../components/ui";
 import type { Place } from "../types";
-import { findSabahFoods } from "../sabah-foods";
 export const cuisines = [
   "Malay",
   "Chinese",
@@ -14,6 +13,7 @@ export const cuisines = [
   "Peranakan",
   "Kopitiam",
   "Dessert",
+  "Sabahan",
 ];
 export default function Discover() {
   const [params, setParams] = useSearchParams(),
@@ -42,8 +42,6 @@ export default function Discover() {
   const { data, error, loading, reload } = useApi<{ places: Place[] }>(
     "/places?" + query,
   );
-  const sabahResults = q.trim() ? findSabahFoods(q).slice(0, 3) : [];
-  const showSabahGuide = !personal && !["maxPrice", "cuisine", "tag", "open"].some((name) => params.has(name));
   const set = (key: string, value: string) =>
     setParams((p) => {
       value ? p.set(key, value) : p.delete(key);
@@ -55,7 +53,7 @@ export default function Discover() {
     places = places.filter(
       (p) =>
         (!prefs.cuisines.length || prefs.cuisines.includes(p.cuisine)) &&
-        p.price <= prefs.budget &&
+        (p.price == null || p.price <= prefs.budget) &&
         prefs.dietary.every((tag) => p.tags.includes(tag)) &&
         (!prefs.spicy || p.tags.includes("Spicy")),
     );
@@ -84,17 +82,6 @@ export default function Discover() {
         </aside>
       </section>
       <SearchBar value={q} onChange={setQ} />
-      {showSabahGuide && (!q.trim() || sabahResults.length > 0) && (
-        <section className="discovery-guide" aria-labelledby="discovery-guide-title">
-          <div>
-            <h2 id="discovery-guide-title">Sabah food guide</h2>
-            <p>{sabahResults.length ? sabahResults.map((food) => food.name).join(" · ") : "Discover local dishes and places to try them across Sabah."}</p>
-          </div>
-          <Link className="text-link" to={q.trim() ? `/sabah-foods?q=${encodeURIComponent(q)}` : "/sabah-foods"}>
-            {q.trim() ? "See matching dishes" : "Browse the guide"} <ArrowRight size={17} />
-          </Link>
-        </section>
-      )}
       <div className="tabs discover-tabs">
         {[
           "All food",

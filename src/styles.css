@@ -287,20 +287,6 @@ textarea {
   gap: 13px;
   color: var(--muted);
 }
-.discovery-guide {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin-block: 18px;
-  padding: 18px 22px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--soft);
-}
-.discovery-guide h2 { margin: 0 0 4px; font-size: 1.375rem; }
-.discovery-guide p { margin: 0; color: var(--muted); }
 .spin {
   animation: spin 1s linear infinite;
 }
@@ -784,6 +770,26 @@ legend {
   width: 100%;
   height: 100%;
 }
+.food-photo-empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--soft);
+  color: var(--muted);
+}
+.food-photo-empty svg {
+  width: 24%;
+  max-width: 52px;
+  height: auto;
+  stroke-width: 1.25;
+}
+.dish-venues li { margin-block: 7px; }
+.listing-location { min-width: 0; margin-block: 12px 18px; }
+.listing-location .food-map { height: 276px; min-height: 0; }
+.listing-location .map-shell { margin-block: 8px; }
+.listing-location summary { cursor: pointer; }
+.listing-location details .form-grid { margin-top: 8px; }
 .food-photo img {
   height: 100%;
   width: 100%;
@@ -1159,7 +1165,7 @@ blockquote {
   min-width: 0;
   flex: 1;
 }
-.nearby-select img {
+.nearby-select :is(img, .food-photo-empty) {
   width: 90px;
   height: 90px;
   object-fit: cover;
@@ -1259,7 +1265,7 @@ blockquote {
   border-radius: 12px;
   box-shadow: 0 8px 25px #2a1a0e26;
 }
-.selected-map-place img {
+.selected-map-place :is(img, .food-photo-empty) {
   width: 70px;
   height: 65px;
   object-fit: cover;
@@ -1290,7 +1296,7 @@ blockquote {
   gap: 50px;
   align-items: center;
 }
-.detail-hero > img {
+.detail-hero > :is(img, .food-photo-empty) {
   width: 100%;
   height: 560px;
   object-fit: cover;
@@ -2376,7 +2382,7 @@ blockquote {
   .nearby-layout {
     grid-template-columns: 340px 1fr;
   }
-  .nearby-select img {
+  .nearby-select :is(img, .food-photo-empty) {
     width: 75px;
     height: 80px;
   }
@@ -2402,7 +2408,7 @@ blockquote {
   .detail-hero {
     gap: 35px;
   }
-  .detail-hero > img {
+  .detail-hero > :is(img, .food-photo-empty) {
     height: 540px;
   }
   .feed-page {
@@ -2591,7 +2597,7 @@ blockquote {
     width: 100%;
     margin: 0;
   }
-  .nearby-select img {
+  .nearby-select :is(img, .food-photo-empty) {
     width: 80px;
   }
   .community-aside {
@@ -2607,7 +2613,7 @@ blockquote {
     grid-template-columns: 1fr 1fr;
     gap: 26px;
   }
-  .detail-hero > img {
+  .detail-hero > :is(img, .food-photo-empty) {
     height: 500px;
   }
   .detail-summary h1 {
@@ -3229,7 +3235,7 @@ blockquote {
   .nearby-item {
     padding: 17px 0;
   }
-  .nearby-select img {
+  .nearby-select :is(img, .food-photo-empty) {
     width: 85px;
     height: 85px;
   }
@@ -3250,7 +3256,7 @@ blockquote {
     font-size: 12px;
     gap: 10px;
   }
-  .selected-map-place img {
+  .selected-map-place :is(img, .food-photo-empty) {
     width: 55px;
     height: 55px;
   }
@@ -3261,7 +3267,7 @@ blockquote {
     grid-template-columns: 1fr;
     gap: 25px;
   }
-  .detail-hero > img {
+  .detail-hero > :is(img, .food-photo-empty) {
     height: 340px;
     border-radius: 18px;
   }

@@ -14,6 +14,8 @@ Images are used as dish illustrations in the local Makanlah website. Names, pric
 - **tuaran-mee-sabah.jpg** — Photo by CEphoto, Uwe Aranas. Resized and recompressed from [Tuaran Sabah TuaranMee-3.jpg](https://commons.wikimedia.org/wiki/File:Tuaran_Sabah_TuaranMee-3.jpg). [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - **hinava-sabah.jpg** — Terencetulus. Recompressed from [Hinava Sabah.jpg](https://commons.wikimedia.org/wiki/File:Hinava_Sabah.jpg). [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
+Sabah area coordinates use [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They mark towns or districts. The dish details link to the relevant Sabah Tourism Board source.
+
 - **makanlah-preview.mp4** — A five-second animated crop and slow zoom of the nasi photograph above, generated locally with FFmpeg. This adaptation is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and is labelled as a sample photo motion preview, not restaurant footage.
 
 Fonts are self-hosted from Fontsource: Bricolage Grotesque and DM Sans, under the SIL Open Font License. Leaflet and OpenStreetMap retain their own attribution in the map UI.

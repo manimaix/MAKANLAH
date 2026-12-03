@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, MapPin, Star, ArrowUpRight } from "lucide-react";
+import { Bookmark, MapPin, Star, ArrowUpRight, Utensils } from "lucide-react";
 import { mediaUrl, money, send } from "../api";
 import { useAuth, useToast } from "../context";
 import type { Place } from "../types";
+export function FoodPhoto({ place, lazy = true }: { place: Place; lazy?: boolean }) {
+  return place.image ? (
+    <img src={mediaUrl(place.image)} alt={place.dish} loading={lazy ? "lazy" : "eager"} />
+  ) : (
+    <div className="food-photo-empty" aria-hidden="true"><Utensils /></div>
+  );
+}
 export function FoodCard({
   place,
   compact = false,
@@ -39,7 +46,7 @@ export function FoodCard({
     <article className={`food-card ${compact ? "compact" : ""}`}>
       <div className="food-photo">
         <Link to={"/place/" + place.id} tabIndex={-1} aria-hidden="true">
-          <img src={mediaUrl(place.image)} alt={place.dish} loading="lazy" />
+          <FoodPhoto place={place} />
         </Link>
         <button
           className={`round save-button ${saved ? "selected" : ""}`}
@@ -57,23 +64,23 @@ export function FoodCard({
           <Link to={"/place/" + place.id}>{place.dish}</Link>
         </h3>
         <p>
-          {place.name} · {place.area}
+          {place.name === place.area ? place.area : `${place.name} · ${place.area}`}
         </p>
         <div className="food-meta">
-          <span>
+          {(!place.editorial || place.rating > 0) && <span>
             <Star size={14} />
             {place.rating ? place.rating.toFixed(1) : "New"}
-          </span>
+          </span>}
           <span>{place.cuisine}</span>
           {place.distance !== undefined && (
             <span>
               <MapPin size={12} />
-              {place.distance.toFixed(1)} km
+              {place.editorial && "~"}{place.distance.toFixed(1)} km
             </span>
           )}
         </div>
         <div className="food-bottom">
-          <strong>{money(place.price)}</strong>
+          <strong>{place.price == null ? "Price varies" : money(place.price)}</strong>
           <Link to={"/place/" + place.id} aria-label={"View " + place.dish}>
             <ArrowUpRight size={20} />
           </Link>

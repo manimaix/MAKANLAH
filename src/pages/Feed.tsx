@@ -197,6 +197,7 @@ export default function Feed() {
     posts = posts.filter(
       (p) =>
         p.place &&
+        p.place.lat != null && p.place.lng != null &&
         Math.abs(p.place.lat - geo.coords.lat) < 0.15 &&
         Math.abs(p.place.lng - geo.coords.lng) < 0.15,
     );

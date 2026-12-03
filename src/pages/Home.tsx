@@ -20,9 +20,16 @@ export default function Home() {
     [q, setQ] = useState(""),
     [tab, setTab] = useState("Popular now");
   const nav = useNavigate();
-  let top = data?.places.slice(0, 4) || [];
+  const places = data?.places || [];
+  const highlighted = ["sabah-food-tuaran-mee", "sabah-food-hinava"];
+  const featured = [
+    ...places.filter((p) => !p.editorial).slice(0, 2),
+    ...places.filter((p) => highlighted.includes(p.id)),
+    ...places,
+  ];
+  let top = [...new Map(featured.map((p) => [p.id, p])).values()].slice(0, 4);
   if (tab === "Budget bites")
-    top = (data?.places.filter((p) => p.price <= 10) || []).slice(0, 4);
+    top = places.filter((p) => p.price != null && p.price <= 10).slice(0, 4);
   if (tab === "Breakfast club")
     top = (
       data?.places.filter((p) => p.tags.includes("Breakfast")) || []
@@ -30,7 +37,7 @@ export default function Home() {
   if (tab === "Local legends")
     top = (
       data?.places.filter((p) =>
-        ["nasi", "roti", "noodles", "laksa"].includes(p.id),
+        ["nasi", "roti", "noodles", "laksa", ...highlighted].includes(p.id),
       ) || []
     ).slice(0, 4);
   return (
@@ -76,11 +83,8 @@ export default function Home() {
               </Link>
             ))}
           </div>
-          <Link className="text-link" to="/sabah-foods">
-            Explore the Sabah food guide <ArrowRight size={17} />
-          </Link>
         </div>
-        <Link to="/place/nasi" className="hero-photo">
+        <Link to={places.some((p) => p.id === "nasi") ? "/place/nasi" : "/discover?q=Nasi"} className="hero-photo">
           <picture>
             <source
               type="image/webp"
@@ -138,11 +142,11 @@ export default function Home() {
         ) : error ? (
           <ErrorState message={error} retry={reload} />
         ) : (
-          <div className="food-grid four">
+          top.length ? <div className="food-grid four">
             {top.map((p) => (
               <FoodCard key={p.id} place={p} />
             ))}
-          </div>
+          </div> : <p className="muted">No food matches this category yet.</p>
         )}
       </section>
       <section className="container section gems">
@@ -153,8 +157,9 @@ export default function Home() {
           to="/discover"
         />
         <div className="food-grid three">
-          {data?.places
-            .filter((p) => ["roti", "satay", "kopi"].includes(p.id))
+          {places
+            .filter((p) => ["roti", "satay", "kopi", "sabah-food-ufo-tart", "sabah-food-tenom-coffee", "sabah-food-lokan-bakar"].includes(p.id))
+            .slice(-3)
             .map((p) => (
               <FoodCard key={p.id} place={p} />
             ))}

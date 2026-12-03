@@ -109,17 +109,14 @@ export function useApi<T>(path: string | null) {
   const reload = useCallback(() => setRevision((n) => n + 1), []);
   return { data, setData, error, loading, reload };
 }
-export const money = (value: number) =>
-  new Intl.NumberFormat("en-MY", {
+export const money = new Intl.NumberFormat("en-MY", {
     style: "currency",
     currency: "MYR",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value);
-export const date = (value: string) =>
-  new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short" }).format(
-    new Date(value),
-  );
+}).format;
+const dateFormat = new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short" });
+export const date = (value: string) => dateFormat.format(new Date(value));
 export const initials = (value = "Makanlah") =>
   value
     .split(" ")

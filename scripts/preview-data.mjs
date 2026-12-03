@@ -1,11 +1,12 @@
 import { makeInitialState } from "../backend/src/seed.mjs";
 import { publicAuthor } from "../backend/src/auth.mjs";
+import { sabahPlaces } from "../backend/src/sabah-catalog.mjs";
 
-// Export the source's labelled examples only. Never read the local database.
+// Export source-controlled examples and public food recommendations.
 export function makePreviewCatalog() {
   const state = makeInitialState(true);
   const author = (id) => publicAuthor(state.users.find((u) => u.id === id));
-  const places = state.places.map((p) => ({
+  const places = [...state.places, ...sabahPlaces].map((p) => ({
     ...p, saved: false, acceptingOrders: false,
     reviewCount: state.reviews.filter((r) => r.placeId === p.id).length,
   }));

@@ -4,17 +4,23 @@ import "leaflet/dist/leaflet.css";
 import { money } from "../api";
 import type { Coordinates, Place } from "../types";
 export function FoodMap({
-  places,
+  places = [],
   center,
   selected,
   onSelect,
   onPoint,
+  pin,
+  picker = false,
+  showSearchMarker = true,
 }: {
-  places: Place[];
+  places?: Place[];
   center: Coordinates;
   selected?: string;
   onSelect?: (id: string) => void;
   onPoint?: (point: Coordinates) => void;
+  pin?: Coordinates;
+  picker?: boolean;
+  showSearchMarker?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -44,7 +50,7 @@ export function FoodMap({
       .on("tileerror", () => setTileError(true))
       .addTo(instance);
     markers.current = L.layerGroup().addTo(instance);
-    user.current = L.circleMarker([center.lat, center.lng], {
+    if (showSearchMarker) user.current = L.circleMarker([center.lat, center.lng], {
       radius: 8,
       color: "#FEF3E2",
       weight: 3,
@@ -72,13 +78,19 @@ export function FoodMap({
   useEffect(() => {
     if (!markers.current) return;
     markers.current.clearLayers();
+    if (pin) L.marker([pin.lat, pin.lng], {
+      title: "Business location",
+      icon: L.divIcon({ className: "price-pin active", html: "Here", iconSize: [76, 36], iconAnchor: [38, 36] }),
+    }).addTo(markers.current);
     for (const p of places) {
+      if (p.lat == null || p.lng == null) continue;
       const marker = L.marker([p.lat, p.lng], {
-        title: p.name,
+        title: p.editorial ? `${p.dish} area` : p.name,
         keyboard: true,
+        zIndexOffset: selected === p.id ? 100 : 0,
         icon: L.divIcon({
           className: `price-pin ${selected === p.id ? "active" : ""}`,
-          html: money(p.price),
+          html: p.editorial ? "Area" : p.price != null ? money(p.price) : "Place",
           iconSize: [76, 36],
           iconAnchor: [38, 36],
         }),
@@ -86,23 +98,24 @@ export function FoodMap({
       marker.on("click", () => onSelect?.(p.id));
       marker.addTo(markers.current);
     }
-  }, [places, selected, onSelect]);
+  }, [places, selected, onSelect, pin]);
   return (
     <div className="map-shell">
       <div
         ref={container}
         className="food-map"
         role="region"
-        aria-label="Food locations on OpenStreetMap"
+        aria-label={picker ? "Set your business location on OpenStreetMap" : "Food locations on OpenStreetMap"}
       />
       {tileError && (
         <div className="map-notice" role="status">
-          Map tiles could not load. Your food list is still available.
+          {picker ? "Cannot load the map. Use your location or enter coordinates." : "Map tiles could not load. Your food list is still available."}
         </div>
       )}
       <div className="map-tip">
-        Select a price pin to explore a place
-        {onPoint ? " · Click the map to search another area" : ""}
+        {picker ? "Click or tap to set your business pin. Zoom in for accuracy."
+          : onSelect ? "Select a pin to see the food. You can move the search point by clicking the map."
+          : "Zoom in to explore the area."}
       </div>
     </div>
   );

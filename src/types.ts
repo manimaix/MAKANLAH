@@ -24,9 +24,9 @@ export interface Place {
   area: string;
   city: string;
   cuisine: string;
-  price: number;
-  lat: number;
-  lng: number;
+  price: number | null;
+  lat: number | null;
+  lng: number | null;
   tags: string[];
   image: string;
   rating: number;
@@ -43,6 +43,12 @@ export interface Place {
   acceptingOrders?: boolean;
   prepMinutes?: number;
   orderMessage?: string;
+  editorial?: {
+    publisher: string;
+    source: { title: string; url: string };
+    aliases: string;
+    venues: string[];
+  };
 }
 export interface Media {
   id?: string;

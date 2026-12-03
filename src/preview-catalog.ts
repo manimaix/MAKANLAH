@@ -12,12 +12,14 @@ const unavailable = (message: string, status = 404): never => {
   throw Object.assign(new Error(message), { status });
 };
 function distance(lat: number, lng: number, place: Place) {
+  if (place.lat == null || place.lng == null) return undefined;
   const rad = Math.PI / 180;
   const a = Math.sin((place.lat - lat) * rad / 2) ** 2 +
     Math.cos(lat * rad) * Math.cos(place.lat * rad) * Math.sin((place.lng - lng) * rad / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 function open(place: Place) {
+  if (!place.opensAt || !place.closesAt) return false;
   const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
   return place.opensAt <= place.closesAt
     ? time >= place.opensAt && time < place.closesAt
@@ -36,17 +38,18 @@ export function queryPreview(catalog: PreviewCatalog, path: string, method = "GE
   if (route === "/places") {
     const coords = q.has("lat") && q.has("lng") && Number.isFinite(Number(q.get("lat"))) && Number.isFinite(Number(q.get("lng")));
     let places = catalog.places.map((p) => ({ ...place(p.id), ...(coords ? { distance: distance(Number(q.get("lat")), Number(q.get("lng")), p) } : {}) }));
-    const text = (q.get("q") || "").toLowerCase();
-    if (text) places = places.filter((p) => `${p.name} ${p.dish} ${p.area} ${p.city} ${p.cuisine} ${p.tags.join(" ")}`.toLowerCase().includes(text));
+    const text = (q.get("q") || "").trim().toLowerCase();
+    if (text) places = places.filter((p) => [p.name, p.dish, p.area, p.city, p.cuisine, ...p.tags,
+      ...(p.editorial ? ["Sabah", p.editorial.aliases, ...p.editorial.venues] : [])].join(" ").toLowerCase().includes(text));
     if (q.get("city") && q.get("city") !== "All Malaysia") places = places.filter((p) => p.city === q.get("city"));
     if (q.get("cuisine")) places = places.filter((p) => p.cuisine === q.get("cuisine"));
     if (q.get("tag")) places = places.filter((p) => p.tags.includes(q.get("tag")!));
-    if (q.has("maxPrice")) places = places.filter((p) => p.price <= Number(q.get("maxPrice")));
+    if (q.has("maxPrice")) places = places.filter((p) => p.price != null && p.price <= Number(q.get("maxPrice")));
     if (q.get("open") === "true") places = places.filter((p) => p.open);
-    if (coords && q.has("radius")) places = places.filter((p) => p.distance! <= Number(q.get("radius")));
-    if (q.get("sort") === "price") places.sort((a, b) => a.price - b.price);
+    if (coords && q.has("radius")) places = places.filter((p) => p.distance != null && p.distance <= Number(q.get("radius")));
+    if (q.get("sort") === "price") places.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
     if (q.get("sort") === "rating") places.sort((a, b) => b.rating - a.rating);
-    if (coords && q.get("sort") === "distance") places.sort((a, b) => a.distance! - b.distance!);
+    if (coords && q.get("sort") === "distance") places.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
     return { places, total: places.length };
   }
   if (route.startsWith("/places/")) {
