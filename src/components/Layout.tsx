@@ -238,6 +238,7 @@ function Footer() {
         <div>
           <h3>Go makan</h3>
           <Link to="/discover">Explore food</Link>
+          <Link to="/sabah-foods">Sabah food guide</Link>
           <Link to="/nearby">Food near you</Link>
           <Link to="/feed">Food feed</Link>
         </div>

@@ -76,6 +76,9 @@ export default function Home() {
               </Link>
             ))}
           </div>
+          <Link className="text-link" to="/sabah-foods">
+            Explore the Sabah food guide <ArrowRight size={17} />
+          </Link>
         </div>
         <Link to="/place/nasi" className="hero-photo">
           <picture>

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowDownToLine,
-  ArrowLeft,
   ArrowRight,
   BellRing,
   Banknote,
@@ -48,7 +47,7 @@ import {
 import { ListingEditor } from "./Merchant";
 import { DishEditor } from "../components/merchant/DishEditor";
 import { Cashier, type PaymentResult } from "../components/merchant/Cashier";
-import { QRArtwork, TableQR, tableLink } from "../components/merchant/TableQR";
+import { QRArtwork, TableQR } from "../components/merchant/TableQR";
 import {
   activeStatuses,
   ageLabel,
@@ -432,11 +431,33 @@ export default function MerchantWorkspace() {
     );
     reload();
   }
-  const place = data?.places.find((p) => p.id === placeId),
-    menus = data?.menus.filter((m) => m.placeId === placeId) || [],
-    tables = data?.tables.filter((t) => t.placeId === placeId) || [],
-    allOrders =
-      data?.orders.filter((o) => o.placeId === placeId && !o.sample) || [];
+  const { place, menus, tables, allOrders } = useMemo(() => ({
+    place: data?.places.find((item) => item.id === placeId),
+    menus: data?.menus.filter((item) => item.placeId === placeId) || [],
+    tables: data?.tables.filter((item) => item.placeId === placeId) || [],
+    allOrders: data?.orders.filter((item) => item.placeId === placeId && !item.sample) || [],
+  }), [data, placeId]);
+
+  const services = useMemo(() => {
+    const result = new Map<string, ReturnType<typeof tableService<Order>>>();
+    if (view !== "tables") return result;
+
+    const byId = new Map<string, Order[]>();
+    const byLabel = new Map<string, Order[]>();
+    for (const order of allOrders) {
+      const index = order.tableId ? byId : byLabel;
+      const key = order.tableId || order.tableLabel;
+      if (!key) continue;
+      const list = index.get(key);
+      if (list) list.push(order);
+      else index.set(key, [order]);
+    }
+    for (const table of tables) {
+      const orders = [...(byId.get(table.id) || []), ...(byLabel.get(table.label) || [])];
+      result.set(table.id, tableService(table, orders));
+    }
+    return result;
+  }, [allOrders, tables, view]);
   const active = allOrders.filter((o) => activeStatuses.includes(o.status));
   const categories = Array.from(new Set(menus.map((m) => m.category)));
   const filteredOrders = allOrders.filter(
@@ -506,9 +527,9 @@ export default function MerchantWorkspace() {
         inert={mobile && !sidebar ? true : undefined}
       >
         <div className="mpos-brand">
-          <Link className="logo" to="/">
+          <button type="button" className="logo" aria-label="Merchant workspace home" onClick={() => navigate("orders")}>
             makanlah<span>.</span>
-          </Link>
+          </button>
           <button
             className="round mobile-only"
             aria-label="Close workspace menu"
@@ -552,9 +573,9 @@ export default function MerchantWorkspace() {
           ))}
         </nav>
         <div className="mpos-sidebar-bottom">
-          <Link to="/discover">
-            <ArrowLeft size={16} />
-            Food discovery
+          <Link to="/discover" target="_blank" rel="noreferrer">
+            <ExternalLink size={16} aria-hidden="true" />
+            Open food discovery
           </Link>
           <button onClick={() => auth.logout()}>
             <LogOut size={16} />
@@ -1199,7 +1220,7 @@ export default function MerchantWorkspace() {
                       <i className="table-state-dot active" />
                       {
                         tables.filter(
-                          (t) => tableService(t, allOrders).occupied,
+                          (t) => services.get(t.id)?.occupied,
                         ).length
                       }{" "}
                       occupied
@@ -1209,7 +1230,7 @@ export default function MerchantWorkspace() {
                       {
                         tables.filter(
                           (t) =>
-                            t.active && !tableService(t, allOrders).occupied,
+                            t.active && !services.get(t.id)?.occupied,
                         ).length
                       }{" "}
                       available
@@ -1228,7 +1249,7 @@ export default function MerchantWorkspace() {
                           .includes(query.toLowerCase()),
                       )
                       .map((t) => {
-                        const service = tableService(t, allOrders),
+                        const service = services.get(t.id)!,
                           occupied = service.occupied,
                           clearReason = service.activeOrders.length
                             ? "Complete orders before clearing the table."

@@ -13,6 +13,7 @@ import { Empty, ErrorState, Loading } from "./components/ui";
 import Home from "./pages/Home";
 import { staticPreview } from "./paths";
 const Discover = lazy(() => import("./pages/Discover"));
+const SabahFoods = lazy(() => import("./pages/SabahFoods"));
 const Nearby = lazy(() => import("./pages/Nearby"));
 const Detail = lazy(() => import("./pages/Detail"));
 const Community = lazy(() => import("./pages/Community"));
@@ -88,6 +89,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/discover" element={<Discover />} />
+                <Route path="/sabah-foods" element={<SabahFoods />} />
                 <Route path="/nearby" element={<Nearby />} />
                 <Route path="/place/:id" element={<Detail />} />
                 <Route path="/feed" element={<Feed />} />

@@ -18,7 +18,7 @@ if (/"(?:passwordHash|email|preferences|sessions|trackingHash)"\s*:/.test(json))
 await fs.mkdir("dist-pages/preview", { recursive: true });
 await fs.writeFile("dist-pages/preview/catalog.json", json);
 const html = await fs.readFile("dist-pages/index.html", "utf8");
-const routes = ["discover", "nearby", "feed", "community", "about", "sign-in", "merchant", "admin", "post", "profile", "preferences", "saved", ...catalog.places.map((p) => "place/" + p.id), ...catalog.tables.map((t) => "order/" + t.token)];
+const routes = ["discover", "sabah-foods", "nearby", "feed", "community", "about", "sign-in", "merchant", "admin", "post", "profile", "preferences", "saved", ...catalog.places.map((p) => "place/" + p.id), ...catalog.tables.map((t) => "order/" + t.token)];
 for (const route of routes) {
   const dir = path.join("dist-pages", route);
   await fs.mkdir(dir, { recursive: true });
